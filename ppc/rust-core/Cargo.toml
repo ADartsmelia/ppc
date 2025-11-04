@@ -1,0 +1,39 @@
+[package]
+name = "ppc"
+version = "0.1.0"
+edition = "2021"
+authors = ["PPC Contributors"]
+description = "Hybrid lossless compressor with optional perceptual add-on"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+anyhow = "1.0"
+thiserror = "1.0"
+log = "0.4"
+env_logger = "0.11"
+# Placeholder for zstd fallback; actual use wired later
+zstd = { version = "0.13", default-features = false, features = ["legacy"] }
+# Range coding to be implemented in-tree; keep deps minimal for now
+webbrowser = "0.8"
+tiny_http = "0.12"
+
+[lib]
+name = "ppc_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ppc"
+path = "src/main.rs"
+
+[[example]]
+name = "live_streaming"
+path = "examples/live_streaming.rs"
+
+[[example]]
+name = "evaluate_video"
+path = "examples/evaluate_video.rs"
+
+[[example]]
+name = "web_streaming_server"
+path = "examples/web_streaming_server.rs"

@@ -1,0 +1,22 @@
+{
+  "name": "@ppc/ppc",
+  "version": "0.1.0",
+  "description": "N-API wrapper for ppc compressor",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "build": "echo 'stub build'",
+    "test": "echo 'no tests'"
+  },
+  "keywords": [
+    "compression",
+    "ppc",
+    "napi",
+    "zstd"
+  ],
+  "author": "PPC Contributors",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,6 @@
+torch>=2.2
+onnxruntime>=1.18
+numpy>=1.26
+pandas>=2.2
+tqdm>=4.66
+scikit-learn>=1.5

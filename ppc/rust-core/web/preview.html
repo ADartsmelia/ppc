@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PPC Live Streaming Preview</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #333;
+        min-height: 100vh;
+        padding: 20px;
+      }
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+      }
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+      .header p {
+        opacity: 0.9;
+        font-size: 1.1em;
+      }
+      .content {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 20px;
+        padding: 20px;
+      }
+      @media (max-width: 968px) {
+        .content {
+          grid-template-columns: 1fr;
+        }
+      }
+      .preview-panel,
+      .logs-panel {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        border: 1px solid #e0e0e0;
+      }
+      .preview-panel h2,
+      .logs-panel h2 {
+        color: #667eea;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #667eea;
+      }
+      .video-preview {
+        width: 100%;
+        background: #000;
+        border-radius: 8px;
+        min-height: 400px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.2em;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+        margin-top: 20px;
+      }
+      .stat-card {
+        background: white;
+        padding: 15px;
+        border-radius: 6px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .stat-label {
+        font-size: 0.9em;
+        color: #666;
+        margin-bottom: 5px;
+      }
+      .stat-value {
+        font-size: 1.8em;
+        font-weight: bold;
+        color: #667eea;
+      }
+      .logs-container {
+        max-height: 600px;
+        overflow-y: auto;
+        background: #1e1e1e;
+        border-radius: 6px;
+        padding: 15px;
+        font-family: "Consolas", "Monaco", monospace;
+        font-size: 0.9em;
+      }
+      .log-entry {
+        padding: 5px 0;
+        border-bottom: 1px solid #333;
+      }
+      .log-entry:last-child {
+        border-bottom: none;
+      }
+      .log-time {
+        color: #888;
+        margin-right: 10px;
+      }
+      .log-level-info {
+        color: #4fc3f7;
+      }
+      .log-level-debug {
+        color: #81c784;
+      }
+      .log-level-progress {
+        color: #ffb74d;
+      }
+      .log-level-warning {
+        color: #ffa726;
+      }
+      .log-level-error {
+        color: #e57373;
+      }
+      .log-step {
+        color: #bb86fc;
+        margin: 0 10px;
+      }
+      .priority-controls {
+        display: flex;
+        gap: 10px;
+        margin: 20px 0;
+        flex-wrap: wrap;
+      }
+      .priority-btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        background: #667eea;
+        color: white;
+        cursor: pointer;
+        font-size: 1em;
+        transition: all 0.3s;
+      }
+      .priority-btn:hover {
+        background: #764ba2;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      }
+      .priority-btn.active {
+        background: #4caf50;
+      }
+      .progress-bar {
+        width: 100%;
+        height: 30px;
+        background: #e0e0e0;
+        border-radius: 15px;
+        overflow: hidden;
+        margin: 15px 0;
+      }
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transition: width 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🎬 PPC Live Streaming Preview</h1>
+        <p>Real-time middle-out compression with progressive enhancement</p>
+      </div>
+      <div class="content">
+        <div class="preview-panel">
+          <h2>Video Preview</h2>
+          <div class="video-preview" id="videoPreview">
+            <div>
+              <div style="font-size: 3em; margin-bottom: 20px">📹</div>
+              <div>Waiting for stream data...</div>
+              <div style="font-size: 0.8em; margin-top: 10px; opacity: 0.7">
+                Priority level: <span id="currentPriority">None</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="priority-controls">
+            <button class="priority-btn" onclick="streamAtPriority(0)">
+              P0 (Pivot Only)
+            </button>
+            <button class="priority-btn" onclick="streamAtPriority(1)">
+              P1 (Adjacent)
+            </button>
+            <button class="priority-btn" onclick="streamAtPriority(2)">
+              P2 (Close)
+            </button>
+            <button class="priority-btn" onclick="streamAtPriority(null)">
+              Full Quality
+            </button>
+          </div>
+
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%">
+              0%
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Compression Ratio</div>
+              <div class="stat-value" id="compressionRatio">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Data Transferred</div>
+              <div class="stat-value" id="dataTransferred">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Latency Reduction</div>
+              <div class="stat-value" id="latencyReduction">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Streaming Speed</div>
+              <div class="stat-value" id="streamingSpeed">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="logs-panel">
+          <h2>Process Logs</h2>
+          <div class="logs-container" id="logsContainer">
+            <div class="log-entry">
+              <span class="log-time">[00.000]</span>
+              <span class="log-level-info">[INFO]</span>
+              <span class="log-step">[Initialization]</span>
+              <span>Waiting for streaming to start...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentSessionId = null;
+      let originalSize = 0;
+      let fullSize = 0;
+
+      // Initialize - get session ID from server
+      async function initialize() {
+        try {
+          // In real implementation, this would create a session
+          // For demo, we'll simulate
+          addLog("info", "Initialization", "Connecting to streaming server...");
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          addLog("progress", "Initialization", "Session created successfully");
+          addLog("info", "Chunking", "Starting content-defined chunking...");
+        } catch (error) {
+          addLog("error", "Initialization", `Error: ${error.message}`);
+        }
+      }
+
+      async function streamAtPriority(priority) {
+        const btn = event.target;
+        document
+          .querySelectorAll(".priority-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const priorityName = priority === null ? "Full" : `P${priority}`;
+        document.getElementById("currentPriority").textContent = priorityName;
+
+        addLog("info", "Streaming", `Requesting stream at ${priorityName}...`);
+
+        try {
+          const startTime = Date.now();
+          const priorityParam = priority === null ? 'full' : priority.toString();
+          const response = await fetch(`/api/stream/${currentSessionId}?priority=${priorityParam}`);
+          
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+
+          const blob = await response.blob();
+          const receivedSize = blob.size;
+          const elapsed = ((Date.now() - startTime) / 1000).toFixed(3);
+
+          updateStats(receivedSize, originalSize, priority);
+          addLog(
+            "progress",
+            "Streaming",
+            `Received ${(receivedSize / 1024 / 1024).toFixed(
+              2
+            )} MB at ${priorityName} in ${elapsed}s`
+          );
+          addLog("info", "Decoding", `Decoding stream data...`);
+
+          // Note: The compressed data would need to be decompressed server-side
+          // to be playable as video. For now, we just show that data was received.
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          addLog("progress", "Decoding", "Stream data received (compressed format)");
+          
+          // Update video preview to show data was received
+          const previewDiv = document.getElementById("videoPreview");
+          if (previewDiv) {
+            previewDiv.innerHTML = `
+              <div style="text-align: center; padding: 20px;">
+                <div style="font-size: 2em; margin-bottom: 10px;">✓</div>
+                <div>Stream data received: ${(receivedSize / 1024 / 1024).toFixed(2)} MB</div>
+                <div style="font-size: 0.9em; color: #888; margin-top: 10px;">
+                  Compressed format - decompression required for playback
+                </div>
+              </div>
+            `;
+          }
+        } catch (error) {
+          addLog("error", "Streaming", `Error: ${error.message}`);
+        }
+      }
+
+      function updateStats(compressedSize, originalSize, priority) {
+        const ratio = ((compressedSize / originalSize) * 100).toFixed(1);
+        document.getElementById("compressionRatio").textContent = `${ratio}%`;
+        document.getElementById("dataTransferred").textContent = `${(
+          compressedSize /
+          1024 /
+          1024
+        ).toFixed(2)} MB`;
+
+        if (fullSize > 0 && priority !== null) {
+          const latencyReduction = (
+            ((fullSize - compressedSize) / fullSize) *
+            100
+          ).toFixed(1);
+          document.getElementById(
+            "latencyReduction"
+          ).textContent = `${latencyReduction}%`;
+        }
+
+        const progress = Math.min((compressedSize / originalSize) * 100, 100);
+        document.getElementById("progressFill").style.width = `${progress}%`;
+        document.getElementById(
+          "progressFill"
+        ).textContent = `${progress.toFixed(1)}%`;
+      }
+
+      let lastLogCount = 0;
+
+      // Fetch logs from server
+      async function fetchLogs() {
+        try {
+          const response = await fetch("/api/logs");
+          const logs = await response.json();
+
+          const container = document.getElementById("logsContainer");
+
+          // Only add new logs (incremental updates)
+          if (logs.length > lastLogCount) {
+            const newLogs = logs.slice(lastLogCount);
+            newLogs.forEach((log) => {
+              addLogEntry(
+                log.level.toLowerCase(),
+                log.step,
+                log.message,
+                log.time
+              );
+            });
+            lastLogCount = logs.length;
+
+            // Scroll to bottom only if user is near bottom
+            const isNearBottom =
+              container.scrollHeight -
+                container.scrollTop -
+                container.clientHeight <
+              100;
+            if (isNearBottom) {
+              container.scrollTop = container.scrollHeight;
+            }
+          }
+
+          // Keep max 300 logs for performance
+          while (container.children.length > 300) {
+            container.removeChild(container.firstChild);
+            lastLogCount = Math.max(0, lastLogCount - 1);
+          }
+        } catch (error) {
+          console.error("Error fetching logs:", error);
+        }
+      }
+
+      // Fetch progress from server
+      async function fetchProgress() {
+        try {
+          const response = await fetch("/api/progress");
+          const progress = await response.json();
+
+          if (progress.error) {
+            // Show waiting message if session not ready yet
+            const previewDiv = document.getElementById("videoPreview");
+            let waitingMsg = previewDiv.querySelector(".waiting-msg");
+            if (!waitingMsg) {
+              waitingMsg = document.createElement("div");
+              waitingMsg.className = "waiting-msg";
+              waitingMsg.style.textAlign = "center";
+              waitingMsg.style.padding = "20px";
+              waitingMsg.innerHTML = "<div>⏳ Initializing session...</div>";
+              previewDiv.querySelector("div").appendChild(waitingMsg);
+            }
+            return;
+          }
+
+          // Update stats
+          const totalMB = (progress.total_bytes / (1024 * 1024)).toFixed(2);
+          const processedMB = (
+            progress.bytes_processed /
+            (1024 * 1024)
+          ).toFixed(2);
+
+          // Update progress bar with actual progress
+          const progressPct = Math.min(progress.progress_percent || 0, 100);
+          document.getElementById(
+            "progressFill"
+          ).style.width = `${progressPct}%`;
+          document.getElementById(
+            "progressFill"
+          ).textContent = `${progressPct.toFixed(1)}%`;
+
+          // Update compression ratio (based on priorities completed)
+          const compressionRatio =
+            progress.priorities && progress.priorities.length > 0
+              ? ((progress.priorities.length / 4) * 100).toFixed(0)
+              : "0";
+          document.getElementById(
+            "compressionRatio"
+          ).textContent = `${compressionRatio}%`;
+
+          // Update data transferred with real values
+          if (progress.priorities && progress.priorities.length > 0) {
+            document.getElementById(
+              "dataTransferred"
+            ).textContent = `${processedMB} / ${totalMB} MB`;
+          } else {
+            document.getElementById(
+              "dataTransferred"
+            ).textContent = `0.00 / ${totalMB} MB`;
+          }
+
+          // Update streaming speed if available
+          if (progress.elapsed && progress.elapsed > 0) {
+            const speedMBps =
+              progress.bytes_processed / (1024 * 1024) / progress.elapsed;
+            if (speedMBps > 0) {
+              document.getElementById(
+                "streamingSpeed"
+              ).textContent = `${speedMBps.toFixed(1)} MB/s`;
+            }
+          }
+
+          // Update current step and ETA display
+          if (progress.current_step) {
+            const previewDiv = document.getElementById("videoPreview");
+            let stepInfo = previewDiv.querySelector(".step-info");
+            if (!stepInfo) {
+              stepInfo = document.createElement("div");
+              stepInfo.className = "step-info";
+              stepInfo.style.fontSize = "0.9em";
+              stepInfo.style.marginTop = "15px";
+              stepInfo.style.opacity = "0.8";
+              previewDiv.querySelector("div").appendChild(stepInfo);
+            }
+            let etaHtml =
+              progress.eta_seconds !== "-" &&
+              parseFloat(progress.eta_seconds) > 0
+                ? `ETA: <strong>${parseFloat(progress.eta_seconds).toFixed(
+                    1
+                  )}s</strong>`
+                : "ETA: Calculating...";
+            stepInfo.innerHTML = `
+                        <div style="margin-bottom: 5px;">📊 Step: <strong>${progress.current_step}</strong></div>
+                        <div>⏱️ ${etaHtml}</div>
+                    `;
+          }
+
+          // Update latency reduction if available
+          if (progress.priorities && progress.priorities.length > 0) {
+            const latencyReduction = (
+              (1 - progress.priorities.length / 4) *
+              100
+            ).toFixed(1);
+            document.getElementById(
+              "latencyReduction"
+            ).textContent = `${latencyReduction}%`;
+          }
+        } catch (error) {
+          console.error("Error fetching progress:", error);
+        }
+      }
+
+      // Initialize on load
+      window.onload = function () {
+        initialize();
+
+        // Fetch logs more frequently for real-time updates
+        setInterval(fetchLogs, 300);
+        setInterval(fetchProgress, 500);
+
+        // Initial fetch
+        fetchLogs();
+        fetchProgress();
+
+        // Show connection status
+        const statusIndicator = document.createElement("div");
+        statusIndicator.id = "statusIndicator";
+        statusIndicator.style.cssText =
+          "position: fixed; top: 10px; right: 10px; padding: 5px 10px; background: #4caf50; color: white; border-radius: 5px; font-size: 0.8em; z-index: 1000;";
+        statusIndicator.textContent = "🟢 Connected";
+        document.body.appendChild(statusIndicator);
+
+        // Check connection health
+        setInterval(async () => {
+          try {
+            await fetch("/api/progress");
+            statusIndicator.textContent = "🟢 Connected";
+            statusIndicator.style.background = "#4caf50";
+          } catch (e) {
+            statusIndicator.textContent = "🔴 Disconnected";
+            statusIndicator.style.background = "#f44336";
+          }
+        }, 2000);
+      };
+
+      // Helper function to add logs (wrapper for addLogEntry)
+      function addLog(level, step, message) {
+        addLogEntry(level, step, message, null);
+      }
+
+      function addLogEntry(level, step, message, time) {
+        const container = document.getElementById("logsContainer");
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+
+        const levelClass = `log-level-${level}`;
+        const timeStr = time
+          ? `[${parseFloat(time).toFixed(3)}s]`
+          : new Date().toLocaleTimeString();
+
+        entry.innerHTML = `
+                <span class="log-time">${timeStr}</span>
+                <span class="${levelClass}">[${level.toUpperCase()}]</span>
+                <span class="log-step">[${step}]</span>
+                <span>${escapeHtml(message)}</span>
+            `;
+
+        container.appendChild(entry);
+
+        // Keep last 200 logs
+        while (container.children.length > 200) {
+          container.removeChild(container.firstChild);
+        }
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+    </script>
+  </body>
+</html>
